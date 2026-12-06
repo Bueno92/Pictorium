@@ -315,6 +315,8 @@ export interface GenerationInput {
    * stili classifica nastro sono già degradati a monte (poster-config).
    */
   ribbonEnabled?: boolean
+  /** Taille du ruban « Prochainement » en % (100 = taille d'origine). */
+  ribbonScale?: number
 
   // Logo
   logoScale: number | null
@@ -1025,6 +1027,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     // Nastro stile Netflix all'angolo: default true (comportamento storico per
     // i chiamanti diretti/test che non passano il campo).
     ribbonEnabled = true,
+    ribbonScale = 100,
     // Tinta accent sul default centrato (degrado "colored" senza nastro).
     rankingBadgeAccent = false,
     bottomLight: bottomLightOpt,
@@ -1200,7 +1203,9 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     // Nastro disattivato: il Coming Soon resta come badge extra centrale
     // (ramo rank standard) invece del nastro angolare rosso.
     && ribbonEnabled
-  const ribbonLayout = showComingSoon ? comingSoonRibbonLayout(badgePw) : null
+  // `ribscale` : largeur de référence du ruban agrandie (50 % à 300 %).
+  const ribbonPw = Math.round(badgePw * Math.min(Math.max((Number(ribbonScale) || 100) / 100, 0.5), 3))
+  const ribbonLayout = showComingSoon ? comingSoonRibbonLayout(ribbonPw) : null
 
   // Fresh opt-in layout EFFETTIVO: stessa risoluzione input, composizione
   // separata. Ogni gate sotto è `&& !isFresh` (Card aggiunge `&& !isCard` agli
@@ -1916,7 +1921,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     ? badgeCacheKey("quality", effectiveQuality ?? "noquality", CW, effQualityTopLight, badgeFont, qualityBadgeScale, effQualityBadgeStyle ?? "standard", qualityIconPath ?? "std", formatsKey, ageText !== "" ? `${ageText}:${effAgeBadgeStyle}` : "noage", qualityItemKey, effQualityGroupLayout === "row" ? "row" : undefined, groupNotch ? notchEdge : undefined)
     : null
   const comingSoonKey = showComingSoon
-    ? badgeCacheKey("comingsoon", effComingSoonLabel, CW, badgeFont, topLight, effComingSoonSide)
+    ? badgeCacheKey("comingsoon", effComingSoonLabel, CW, badgeFont, topLight, effComingSoonSide, ribbonPw)
     : null
 
   const combinedTopOX = effTopBadgeOffsetX
@@ -1971,7 +1976,7 @@ export async function generatePosterBuffer(input: GenerationInput): Promise<Buff
     comingSoonKey
       ? (cacheGet<{ png: Buffer; w: number; h: number }>(comingSoonKey)
           || coalesceBadgeRender(comingSoonKey, () =>
-              renderComingSoonRibbon(effComingSoonLabel, badgePw, effComingSoonSide, badgeFont)
+              renderComingSoonRibbon(effComingSoonLabel, ribbonPw, effComingSoonSide, badgeFont)
                 .then((r) => { if (r) cacheSet(comingSoonKey, r, ["badge"], BADGE_CACHE_TTL); return r })
             ))
       : Promise.resolve(null),

@@ -446,7 +446,7 @@ export function normalizePosterCacheParams(searchParams: URLSearchParams): URLSe
   // Malformed numerics (non-finite) → delete for known numeric params, so a
   // garbage value cannot mint a distinct cache entry for an identical render.
   const NUMERIC_POSTER_PARAMS: ReadonlySet<string> = new Set([
-    "rank", "animerank", "rk", "scale", "ox", "oy", "tscale", "tox", "toy",
+    "rank", "animerank", "rk", "scale", "ox", "oy", "tscale", "tox", "toy", "ribscale",
     "exscale", "exox", "exoy", "gscale", "gox", "goy", "qscale", "qox", "qoy",
     "sepscale", "sepox", "sepoy", "netscale", "nox", "noy", "bscale", "box",
     "boy", "gradHeight", "blur", "bf", "bd", "tint", "ts", "tsh", "mv",

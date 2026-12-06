@@ -1008,6 +1008,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<RouteP
     }
     // Fine della fase prep (resize, config, accent): da qui solo composite CPU.
     const tCompositeStart = Date.now()
+    // Taille du ruban « Prochainement » (%), lue seulement dans l'URL.
+    const ribscaleRaw = Number(hardenedParams.get("ribscale"))
+    if (Number.isFinite(ribscaleRaw) && ribscaleRaw > 0) genInput.ribbonScale = ribscaleRaw
     const composited = await generatePosterBuffer(genInput)
     // H2: the render outlived the deadline (a non-cooperative backend ignored
     // the abort). The caller already got the bounded 503 — never write/cache

@@ -148,7 +148,7 @@ export const POSTER_CACHE_ALLOWLIST: ReadonlySet<string> = new Set([
   "extra", "label", "title", "genreName", "poster", "logo", "backdrop",
   "quality", "formats", "qmin", "lang", "rsrc", "rw", "sash", "dct", "dnet", "imdbId", "wikidata_id",
   "rank", "animerank", "scale", "ox", "oy", "tscale", "tox", "toy",
-  "exscale", "exox", "exoy",
+  "exscale", "exox", "exoy", "ribscale",
   "gscale", "gox", "goy", "qscale", "qox", "qoy", "sepscale", "sepox", "sepoy", "netscale", "nox", "noy",
   // Per-ITEM badge transforms (single rating pill / single quality-AV mark,
   // canonical wire form). Canonicalized below: an invalid value collapses onto
@@ -208,7 +208,7 @@ const STEP_5_PARAMS: ReadonlySet<string> = new Set([
 
 // Scale percentuali: step 10.
 const STEP_10_PARAMS: ReadonlySet<string> = new Set([
-  "tscale", "exscale", "gscale", "qscale", "sepscale", "netscale", "scale", "bscale",
+  "tscale", "exscale", "gscale", "qscale", "sepscale", "netscale", "scale", "bscale", "ribscale",
 ])
 
 // Metadata hints the route derives server-side (TMDB details / saved mapping)
@@ -786,7 +786,7 @@ export function hardenPosterSearchParams(
   }
   // malformed numerics
   const NUMERIC_POSTER_PARAMS: ReadonlySet<string> = new Set([
-    "rank", "animerank", "rk", "scale", "ox", "oy", "tscale", "tox", "toy",
+    "rank", "animerank", "rk", "scale", "ox", "oy", "tscale", "tox", "toy", "ribscale",
     "exscale", "exox", "exoy", "gscale", "gox", "goy", "qscale", "qox", "qoy",
     "sepscale", "sepox", "sepoy", "netscale", "nox", "noy", "bscale", "box",
     "boy", "gradHeight", "blur", "bf", "bd", "tint", "ts", "tsh", "mv",

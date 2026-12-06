@@ -466,6 +466,7 @@ export const posterQuerySchema = z.object({
   ox: boundedQueryString(12),
   oy: boundedQueryString(12),
   tscale: boundedQueryString(12),
+  ribscale: boundedQueryString(12),
   tox: boundedQueryString(12),
   toy: boundedQueryString(12),
   /** Tuning EXTRA superiore (`exscale`/`exox`/`exoy`): opt-in, assente = fallback legacy classifica. */
