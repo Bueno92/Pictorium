@@ -141,6 +141,9 @@ export function __resetCircuitBreaker(): void {
   wikidataRestBreaker.reset()
 }
 
+/** HTTP 403 = hard block by Wikimedia: stop asking for hours, never retry. */
+const WIKIDATA_BLOCKED_BACKOFF_MS = 6 * 60 * 60 * 1000
+
 // ---- Concurrency limiter (max 2 parallel SPARQL queries) ----
 const MAX_CONCURRENT = 2
 let inFlight = 0
@@ -173,11 +176,15 @@ async function sparqlQuery(
   opts?: { noRetryOnAbort?: boolean },
 ): Promise<Record<string, { value: string; type: string }>[] | null> {
   if (isBreakerOpen()) return null
+  const trial = wikidataBreaker.currentTrial()
   // R3: signal esterno già abortito → niente rete inutile.
   if (signal?.aborted) return null
 
   await acquire()
   try {
+    // The breaker may have opened while this request was queued: drop it,
+    // unless it is the half-open trial itself.
+    if (trial === null && wikidataBreaker.peekOpen()) return null
     // Endpoint sovrascrivibile via env: nei test E2E punta al mock server
     // locale per risposte deterministiche (bindings vuoti).
     const sparqlBase = process.env.WIKIDATA_SPARQL_URL || "https://query.wikidata.org/sparql"
@@ -201,6 +208,10 @@ async function sparqlQuery(
           const wait = retryAfter ? parseInt(retryAfter, 10) * 1000 : 2000
           await new Promise((r) => setTimeout(r, wait + Math.round(Math.random() * 1000)))
           continue
+        }
+        if (res.status === 403) {
+          wikidataBreaker.trip(WIKIDATA_BLOCKED_BACKOFF_MS)
+          return null
         }
         if (!res.ok) {
           if (attempt === 0) continue // retry

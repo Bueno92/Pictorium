@@ -24,6 +24,7 @@ import { jwTitlesRemainingMs, JW_DIGITAL_MONETIZATION_TYPES, jwRankingsRemaining
 import { mdblistRemainingMs } from "@/lib/mdblist"
 import { dynamicPosterTtlMs } from "@/lib/poster-runtime-cache"
 import { msUntilPosterScheduledRefresh } from "@/lib/cache"
+import { envWithFallback } from "@/lib/env-compat"
 import { QUALITY_EPHEMERAL_TTL_SEC } from "./constants"
 import type { runRankingPreflight } from "./ranking-preflight"
 import type { PosterTitleMeta } from "./sources"
@@ -116,7 +117,11 @@ export function resolveEphemeralPolicy(ctx: EphemeralPolicyContext, titleMeta: P
   // miss transitorio (es. Emmy intermittente) guarisce al ricaricamento
   // senza togli/metti manuale del mapping. `degraded` assente (mock storici,
   // ramo ranking OFF deterministico) = non effimero.
-  const wikidataEphemeral = wikidataResult.degraded === true || wikidataRaceTimedOut
+  // Opt-in (PICTORIUM_WIKIDATA_DEGRADED_FULL_TTL=1): during a long Wikidata
+  // block the 120s TTL would re-render every poster on nearly every visit, so
+  // the degraded poster keeps its normal TTL — but is never immutable.
+  const wikidataDegraded = wikidataResult.degraded === true || wikidataRaceTimedOut
+  const wikidataEphemeral = wikidataDegraded && envWithFallback("WIKIDATA_DEGRADED_FULL_TTL") !== "1"
   // Stesso trattamento per il fallback TMDB causato da custom fallito: il
   // poster senza base custom resta in cache 2 minuti invece di 6h/24h, così
   // un'origine tornata su guarisce al ricaricamento senza re-save manuale.
@@ -182,7 +187,7 @@ export function resolveEphemeralPolicy(ctx: EphemeralPolicyContext, titleMeta: P
   const ephemeralTtl = qualityEphemeral || wikidataEphemeral || customFallbackEphemeral || ageEphemeral || !!nextEpisodeEphemeral || preReleaseUndecidedEphemeral || watchProvidersDegraded === true
   // Task D: riassegnato dal freshness cap (resolveFactCap: solo restrizione, mai estensione).
   const effectiveTtlSec: number | undefined = ephemeralTtl ? QUALITY_EPHEMERAL_TTL_SEC : dynamicTtlSec
-  const effectiveImmutable = immutablePoster && !ephemeralTtl
+  const effectiveImmutable = immutablePoster && !ephemeralTtl && !wikidataDegraded
 
   return { ageLabel, ageEphemeral, ephemeralTtl, effectiveTtlSec, effectiveImmutable }
 }
