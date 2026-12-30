@@ -24,7 +24,8 @@ const log = createLogger("stremio-addon")
 export const ADDON_MANIFEST_TIMEOUT_MS = 8000
 export const ADDON_CATALOG_TIMEOUT_MS = 12000
 const ADDON_MANIFEST_MAX_BYTES = 256 * 1024
-const ADDON_CATALOG_MAX_BYTES = 1024 * 1024
+// AIOMetadata ships every episode of every show in catalog pages: 45 anime weigh ~1.2 MB.
+const ADDON_CATALOG_MAX_BYTES = 4 * 1024 * 1024
 const ADDON_CATALOG_MAX_ITEMS = 100
 const ADDON_MANIFEST_CACHE_TTL_MS = 10 * 60 * 1000
 const ADDON_EMPTY_TTL_MS = 60 * 1000
@@ -164,7 +165,10 @@ export async function fetchAddonCatalogPage(
     cacheSet(cacheKey, items, ["stremio", "addon"], ttl)
     return { items, expiresAt }
   } catch (e) {
-    if (e instanceof BodyTooLargeError) return { items: [], error: "too_large" }
+    if (e instanceof BodyTooLargeError) {
+      log.warn("Addon catalog too large", { catalogId: remoteId, maxBytes: ADDON_CATALOG_MAX_BYTES })
+      return { items: [], error: "too_large" }
+    }
     if (e instanceof SafeFetchDeniedError) return { items: [], error: "private_url" }
     if (e instanceof Error && (e.name === "AbortError" || e.name === "TimeoutError")) return { items: [], error: "timeout" }
     log.warn("Addon catalog fetch failed", { error: e instanceof Error ? e.message : String(e) })
