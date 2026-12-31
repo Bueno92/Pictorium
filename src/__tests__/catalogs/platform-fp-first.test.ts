@@ -49,7 +49,8 @@ let jwShowIds = [801, 802]
 const D_FRESH = "October 22, 2026" // age 0
 const D_YESTERDAY = "October 21, 2026" // age 1
 const D_TWO_DAYS = "October 20, 2026" // age 2 (publish-gap tolerance) — still fresh
-const D_STALE = "October 19, 2026" // age 3 — stale
+const D_WEEK = "October 15, 2026" // age 7 (last tolerated day) — still fresh
+const D_STALE = "October 14, 2026" // age 8 — stale
 const D_FUTURE = "October 23, 2026"
 
 function fpEntries(ids: number[], mediaType: "movie" | "tv") {
@@ -170,20 +171,22 @@ describe("platform FP-first (flixpatrol adapter)", () => {
     expect(fp.parseFlixChartDate(null)).toBeNull()
     expect(fp.parseFlixChartDate(123)).toBeNull()
 
-    // Rome day is Oct 22 at `now`: age 0..2 fresh (one skipped publish day is
-    // tolerated), older stale.
+    // Rome day is Oct 22 at `now`: age 0..7 fresh (several skipped publish days
+    // are tolerated), older stale.
     expect(fp.isFreshFlixChartDate(D_FRESH, undefined, now)).toBe(true)
     expect(fp.isFreshFlixChartDate(D_YESTERDAY, undefined, now)).toBe(true)
     expect(fp.isFreshFlixChartDate(D_TWO_DAYS, undefined, now)).toBe(true)
+    expect(fp.isFreshFlixChartDate(D_WEEK, undefined, now)).toBe(true)
     expect(fp.isFreshFlixChartDate(D_STALE, undefined, now)).toBe(false)
-    // Diagnosed live on 2026-10-30: the upstream skipped the Oct 29 publish,
-    // so a document still dated Oct 28 (age 2) must stay usable — Oct 27
-    // (age 3) is the first stale day.
+    // Diagnosed live on 2027-01-01: the upstream missed the Dec 30 and 31
+    // publishes, so a document still dated Dec 29 (age 3) must stay usable.
+    expect(fp.isFreshFlixChartDate("December 29, 2026", undefined, utc(2027, 1, 1, 0, 7, 0))).toBe(true)
+    // Diagnosed live on 2026-10-30: the upstream skipped the Oct 29 publish.
     const diagNow = utc(2026, 10, 30, 8, 0, 0)
     expect(fp.isFreshFlixChartDate("October 30, 2026", undefined, diagNow)).toBe(true)
     expect(fp.isFreshFlixChartDate("October 29, 2026", undefined, diagNow)).toBe(true)
     expect(fp.isFreshFlixChartDate("October 28, 2026", undefined, diagNow)).toBe(true)
-    expect(fp.isFreshFlixChartDate("October 27, 2026", undefined, diagNow)).toBe(false)
+    expect(fp.isFreshFlixChartDate("October 22, 2026", undefined, diagNow)).toBe(false)
     // Future dates are rejected, never trusted.
     expect(fp.isFreshFlixChartDate(D_FUTURE, undefined, now)).toBe(false)
     // Garbage is stale, even with a fresh document date (no rescue).

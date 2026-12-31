@@ -310,17 +310,21 @@ export function isEmptyCountryDocument(doc: unknown): doc is CatalogData {
 //
 // A platform+country+media chart is usable only when its chart-level `date`
 // (falling back to the document top-level `date` when the chart carries
-// none) parses as a valid calendar day AND equals the current, previous or
-// one-before-previous Europe/Rome calendar day. Rationale: fp-crawler
+// none) parses as a valid calendar day AND is at most
+// FLIX_CHART_MAX_AGE_DAYS Europe/Rome calendar days old. Rationale: fp-crawler
 // publishes once per day; just after midnight Rome the newest chart can still
 // be yesterday's, and the crawler can skip a publish day entirely (observed
-// 2026-10-29), so a one-day publish gap must not retire every chart at once.
-// Anything older than 2 days is stale; any future date is rejected (crawler
+// 2026-10-29) or several in a row (2026-12-30/31), so a publish gap must not
+// retire every chart at once: a chart a few days old beats an empty list.
+// Anything older than that is stale; any future date is rejected (crawler
 // clock error). `scraped_at_utc` and fetch/cache timestamps are NEVER used
 // (no fetched-at laundering): a freshly fetched old chart — or a TTL-fresh
 // cache hit of one — is still stale. Bounded: a chart is trusted at most
-// ~72h past its date.
+// FLIX_CHART_MAX_AGE_DAYS past its date.
 // ---------------------------------------------------------------------------
+
+/** How many Europe/Rome calendar days old a chart may be and still be served. */
+export const FLIX_CHART_MAX_AGE_DAYS = 7
 
 const FLIX_MONTH_INDEX: Record<string, number> = {
   january: 0, february: 1, march: 2, april: 3, may: 4, june: 5,
@@ -387,7 +391,7 @@ export function romeDayNumber(nowMs: number = Date.now()): number {
  * date wins; the document top-level date fills in only when the chart carries
  * none (absent/blank) — a present-but-unparseable chart date is stale, never
  * rescued by the document date. Anything unparseable (or a future day) fails.
- * Bounded window: today and the two previous Europe/Rome days (age 0..2).
+ * Bounded window: age 0..FLIX_CHART_MAX_AGE_DAYS in Europe/Rome days.
  */
 export function isFreshFlixChartDate(chartDateRaw: unknown, docDateRaw: unknown, nowMs: number = Date.now()): boolean {
   const blankChartDate = typeof chartDateRaw === "string" && chartDateRaw.trim() === ""
@@ -396,7 +400,7 @@ export function isFreshFlixChartDate(chartDateRaw: unknown, docDateRaw: unknown,
   if (!parsed) return false
   const chartDay = Math.floor(Date.UTC(parsed.year, parsed.month, parsed.day) / 86_400_000)
   const age = romeDayNumber(nowMs) - chartDay
-  return age >= 0 && age <= 2
+  return age >= 0 && age <= FLIX_CHART_MAX_AGE_DAYS
 }
 
 export type FlixMediaType = "movie" | "tv"

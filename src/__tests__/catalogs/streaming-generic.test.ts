@@ -794,19 +794,17 @@ describe("generic renewal policy (strict sources, failure retention)", () => {
     expect(absent).toMatchObject({ status: "empty", rows: [] })
     expect(absent.provenance ?? null).toBeNull()
     // Stale chart: genuinely unavailable for this cycle, no throw. The
-    // freshness window is the current Rome day plus the two previous ones
-    // (`isFreshFlixChartDate`), so the fixture must sit at age 3 or more: a
-    // chart dated two days back is still FRESH by policy (one skipped publish
-    // day is tolerated).
+    // freshness window is `FLIX_CHART_MAX_AGE_DAYS` (7) Rome days, so the
+    // fixture must sit at age 8 or more.
     mockFpFiles({
       "united-states": {
-        date: "October 19, 2026",
+        date: "October 13, 2026",
         charts: [
           {
             catalog_id: "hulu.series",
             platform: "Hulu",
             category: "tv shows",
-            date: "October 19, 2026",
+            date: "October 13, 2026",
             entries: [huluEntry(701, 1)],
           },
         ],
